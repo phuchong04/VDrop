@@ -1,0 +1,29 @@
+name: Bug Report
+description: Report a bug in VDrop CLI, Relay, Transport, or Core
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Command run on sender: ...
+        2. Command run on receiver: ...
+        3. Output / error message: ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS & Node.js / Binary version
+      placeholder: "e.g. Windows 11 / vdrop-win-x64.exe v0.1.0 or Ubuntu 24.04 / Node 22"
+    validations:
+      required: true

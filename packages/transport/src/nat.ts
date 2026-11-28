@@ -62,6 +62,8 @@ export async function probePublicUdpEndpoint(
   timeoutMs = 300,
 ): Promise<{ socket: dgram.Socket; publicEndpoint: Endpoint | null }> {
   const socket = dgram.createSocket('udp4');
+  // Prevent any post-probe async UDP socket error from crashing the process
+  socket.on('error', () => undefined);
 
   try {
     await new Promise<void>((resolveBind, rejectBind) => {
@@ -128,7 +130,7 @@ export function startUdpHolePunch(
   const packet = Buffer.from(`VDROP-PUNCH:${roomId.slice(0, 16)}`, 'utf8');
   const sendPunch = () => {
     try {
-      socket.send(packet, peerEndpoint.port, peerEndpoint.host);
+      socket.send(packet, peerEndpoint.port, peerEndpoint.host, () => undefined);
     } catch {
       // Best-effort NAT punch
     }

@@ -1,0 +1,12 @@
+name: Feature Request
+description: Suggest an improvement or new capability for VDrop
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature description
+      description: What problem does this solve and how should it work?
+    validations:
+      required: true

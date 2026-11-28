@@ -180,16 +180,54 @@ describe('VDrop CLI 3-process End-to-End', () => {
     await writeFile(srcFile, payload);
 
     const pairingCode = '91-zero-config';
-    const sendProc = runProcess(['send', srcFile, '--code', pairingCode]);
+    const sendProcHandle = spawn(
+      process.execPath,
+      [BIN_PATH, 'send', srcFile, '--code', pairingCode],
+      { stdio: ['ignore', 'pipe', 'pipe'] },
+    );
 
-    // Give sender ~300ms to bind embedded relay + LAN beacon, then run shorthand `vdrop <code>`
-    await new Promise((r) => setTimeout(r, 300));
-    const recvProc = runProcess([pairingCode, '--out', dstDir]);
+    let sendStdout = '';
+    let sendStderr = '';
+    sendProcHandle.stdout.on('data', (d: Buffer) => {
+      sendStdout += d.toString('utf8');
+    });
+    sendProcHandle.stderr.on('data', (d: Buffer) => {
+      sendStderr += d.toString('utf8');
+    });
 
-    const [sendRes, recvRes] = await Promise.all([sendProc, recvProc]);
-    assert.equal(sendRes.code, 0, `zero-config send failed: ${sendRes.stderr}\n${sendRes.stdout}`);
+    await new Promise<void>((resolveListening, rejectListening) => {
+      const onEarlyExit = (code: number | null) => {
+        clearTimeout(timer);
+        rejectListening(new Error(`Sender exited early with ${code}: ${sendStderr}`));
+      };
+      const timer = setTimeout(() => {
+        sendProcHandle.off('exit', onEarlyExit);
+        sendProcHandle.stdout.off('data', checkReady);
+        rejectListening(new Error(`Zero-config sender timed out: ${sendStderr}`));
+      }, 10_000);
+      const checkReady = () => {
+        if (sendStdout.includes('Waiting for receiver')) {
+          clearTimeout(timer);
+          sendProcHandle.off('exit', onEarlyExit);
+          sendProcHandle.stdout.off('data', checkReady);
+          resolveListening();
+        }
+      };
+      sendProcHandle.stdout.on('data', checkReady);
+      sendProcHandle.once('exit', onEarlyExit);
+      checkReady();
+    });
+
+    const sendExitPromise = new Promise<number>((resolveExit) => {
+      sendProcHandle.once('close', (c) => resolveExit(c ?? 1));
+    });
+
+    const recvRes = await runProcess([pairingCode, '--out', dstDir]);
+    const sendCode = await sendExitPromise;
+
+    assert.equal(sendCode, 0, `zero-config send failed: ${sendStderr}\n${sendStdout}`);
     assert.equal(recvRes.code, 0, `zero-config recv failed: ${recvRes.stderr}\n${recvRes.stdout}`);
-    assert.match(sendRes.stdout, /DIRECT P2P/);
+    assert.match(sendStdout, /DIRECT P2P/);
     assert.match(recvRes.stdout, /DIRECT P2P/);
 
     const received = await readFile(join(dstDir, 'magic.bin'));

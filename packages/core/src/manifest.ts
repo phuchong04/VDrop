@@ -18,6 +18,7 @@ export type ManifestKind = 'file' | 'directory';
 export interface FileManifest {
   readonly version: number;
   readonly kind?: ManifestKind;
+  readonly deleted?: boolean;
   readonly fileName: string;
   readonly relativePath?: string;
   readonly fileSize: number;

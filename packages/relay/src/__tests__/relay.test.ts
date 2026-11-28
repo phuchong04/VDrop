@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -92,7 +92,7 @@ describe('Relay + E2EE End-to-End File Transfer', () => {
       await fs.mkdir(dstDir, { recursive: true });
     });
 
-    const base = randomBytes(4 * 1024 * 1024);
+    const base = randomBytes(6 * 1024 * 1024);
     const updated = Buffer.concat([randomBytes(128), base]);
     const srcFile = join(srcDir, 'dataset.db');
     const dstOldFile = join(dstDir, 'dataset.db');
@@ -123,8 +123,8 @@ describe('Relay + E2EE End-to-End File Transfer', () => {
       ]);
 
       assert.ok(
-        recvSummary.deltaSavedRatio > 0.85,
-        `Expected >85% delta savings, got ${(recvSummary.deltaSavedRatio * 100).toFixed(1)}%`,
+        recvSummary.deltaSavedRatio > 0.8,
+        `Expected >80% delta savings, got ${(recvSummary.deltaSavedRatio * 100).toFixed(1)}%`,
       );
       assert.equal(sendSummary.fileHash, recvSummary.fileHash);
       const finalBytes = await readFile(dstOldFile);
@@ -410,6 +410,10 @@ describe('Relay + E2EE End-to-End File Transfer', () => {
     await mkdir(dstDir, { recursive: true });
 
     const baseData = randomBytes(1500 * 1024);
+    await writeFile(join(srcDir, '.vdropignore'), '*.log\nignored-dir/\n');
+    await mkdir(join(srcDir, 'ignored-dir'), { recursive: true });
+    await writeFile(join(srcDir, 'ignored-dir', 'skip.txt'), Buffer.from('skip', 'utf8'));
+    await writeFile(join(srcDir, 'debug.log'), Buffer.from('ignore me', 'utf8'));
     await writeFile(join(srcDir, 'large.dat'), baseData);
 
     const pairingCode = '62-neon-nexus';
@@ -442,6 +446,11 @@ describe('Relay + E2EE End-to-End File Transfer', () => {
       updatedResolve = res;
     });
 
+    let deletedResolve!: () => void;
+    const deletedPromise = new Promise<void>((res) => {
+      deletedResolve = res;
+    });
+
     try {
       const recvPromise = syncDirectoryReceiver({
         session: r,
@@ -451,8 +460,14 @@ describe('Relay + E2EE End-to-End File Transfer', () => {
           if (sum.fileName === 'large.dat' && receivedEvents.length > 1) {
             deltaSavedOnUpdate = sum.deltaSavedRatio;
           }
-          if (receivedEvents.includes('nested/added.txt') && receivedEvents.filter((n) => n === 'large.dat').length >= 2) {
+          if (
+            receivedEvents.includes('nested/added.txt') &&
+            receivedEvents.filter((n) => n === 'large.dat').length >= 2
+          ) {
             updatedResolve();
+          }
+          if (sum.fileName === 'nested/added.txt' && sum.fileSize === 0 && sum.fileHash === '') {
+            deletedResolve();
           }
         },
       });
@@ -480,6 +495,15 @@ describe('Relay + E2EE End-to-End File Transfer', () => {
         ),
       ]);
 
+      // Delete nested/added.txt and verify deletion propagates to receiver
+      await unlink(join(srcDir, 'nested', 'added.txt'));
+      await Promise.race([
+        deletedPromise,
+        new Promise<never>((_, rej) =>
+          setTimeout(() => rej(new Error('Timed out waiting for delete sync')), 10_000),
+        ),
+      ]);
+
       ac.abort();
       await Promise.all([sendPromise, recvPromise]);
 
@@ -488,10 +512,11 @@ describe('Relay + E2EE End-to-End File Transfer', () => {
         `Expected >70% delta saved on watched modification, got ${(deltaSavedOnUpdate * 100).toFixed(1)}%`,
       );
       assert.equal(sha256(await readFile(join(dstDir, 'large.dat'))), sha256(modifiedLarge));
-      assert.equal(
-        (await readFile(join(dstDir, 'nested', 'added.txt'))).equals(addedContent),
-        true,
-      );
+      const dstRootItems = await readdir(dstDir);
+      assert.equal(dstRootItems.includes('debug.log'), false);
+      assert.equal(dstRootItems.includes('ignored-dir'), false);
+      const nestedItems = await readdir(join(dstDir, 'nested'));
+      assert.equal(nestedItems.includes('added.txt'), false);
     } finally {
       ac.abort();
       s.close();

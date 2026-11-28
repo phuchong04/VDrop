@@ -487,9 +487,13 @@ async function runSyncCommand(
         onProgress: (p) => renderer.update(p),
         onFileSynced: (summary) => {
           renderer.newline();
-          console.log(
-            `  [received] ${summary.fileName} (${formatBytes(summary.fileSize)}, Delta Saved: ${(summary.deltaSavedRatio * 100).toFixed(1)}%)`,
-          );
+          if (summary.fileSize === 0 && summary.fileHash === '') {
+            console.log(`  [deleted] ${summary.fileName}`);
+          } else {
+            console.log(
+              `  [received] ${summary.fileName} (${formatBytes(summary.fileSize)}, Delta Saved: ${(summary.deltaSavedRatio * 100).toFixed(1)}%)`,
+            );
+          }
         },
       });
       console.log(`\nSync completed (${summaries.length} files).`);
@@ -504,9 +508,13 @@ async function runSyncCommand(
       onProgress: (p) => renderer.update(p),
       onFileSynced: (ev) => {
         renderer.newline();
-        console.log(
-          `  [synced] ${ev.relativePath} (${formatBytes(ev.summary.fileSize)}, Delta Saved: ${(ev.summary.deltaSavedRatio * 100).toFixed(1)}%)`,
-        );
+        if (ev.deleted) {
+          console.log(`  [deleted] ${ev.relativePath}`);
+        } else {
+          console.log(
+            `  [synced] ${ev.relativePath} (${formatBytes(ev.summary.fileSize)}, Delta Saved: ${(ev.summary.deltaSavedRatio * 100).toFixed(1)}%)`,
+          );
+        }
       },
       onIdle: () => {
         console.log('\nInitial sync complete. Watching for directory changes (Ctrl+C to stop)...\n');

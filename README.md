@@ -127,6 +127,8 @@ vdrop sync ./mirror-target --code 42-cobalt-falcon --receive
 vdrop sync ./source-folder --code 42-cobalt-falcon --watch
 ```
 
+`sync --watch` propagates additions, FastCDC delta modifications, and file deletions in real time, and respects `.vdropignore` patterns (plus `.git/` and `.vdrop.part` by default).
+
 ---
 
 ## Security Model (Zero-Knowledge E2EE)
