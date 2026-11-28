@@ -1,0 +1,23 @@
+{
+  "name": "@vdrop/relay",
+  "version": "0.1.0",
+  "description": "Lightweight signaling and zero-knowledge blind relay server for VDrop",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@vdrop/core": "*",
+    "@vdrop/transport": "*"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test dist/**/*.test.js"
+  }
+}

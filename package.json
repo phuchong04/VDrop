@@ -1,0 +1,33 @@
+{
+  "name": "vdrop-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-knowledge E2EE P2P file transfer and delta sync engine over NAT",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "vdrop": "./packages/cli/dist/bin.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "build:sea": "node scripts/build-sea.mjs",
+    "vdrop": "node packages/cli/dist/bin.js",
+    "clean": "node -e \"const fs=require('fs');for(const p of ['core','transport','relay','cli']){fs.rmSync('packages/'+p+'/dist',{recursive:true,force:true});fs.rmSync('packages/'+p+'/tsconfig.tsbuildinfo',{force:true})}\"",
+    "typecheck": "tsc -b --noEmit",
+    "test": "npm run build && npm run test:unit",
+    "test:unit": "node --test packages/*/dist/**/*.test.js",
+    "lint": "tsc -b"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "typescript": "^5.7.2"
+  }
+}

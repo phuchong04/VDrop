@@ -1,0 +1,21 @@
+{
+  "name": "@vdrop/cli",
+  "version": "0.1.0",
+  "description": "VDrop CLI and live terminal UI for E2EE P2P file transfer and delta sync",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "vdrop": "./dist/bin.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "dependencies": {
+    "@vdrop/core": "*",
+    "@vdrop/relay": "*",
+    "@vdrop/transport": "*"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test dist/**/*.test.js"
+  }
+}

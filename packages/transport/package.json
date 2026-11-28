@@ -1,0 +1,22 @@
+{
+  "name": "@vdrop/transport",
+  "version": "0.1.0",
+  "description": "Binary wire protocol, backpressure flow control, NAT traversal and blind relay client",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@vdrop/core": "*"
+  },
+  "scripts": {
+    "build": "tsc -b",
+    "test": "node --test dist/**/*.test.js"
+  }
+}
