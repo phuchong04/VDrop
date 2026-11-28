@@ -56,12 +56,29 @@ VDrop transfers files of unlimited size and continuously delta-syncs folders dir
 
 ## Quickstart
 
-### Option 1: Download Standalone Binary (No Node.js Required)
+### Option 1: One-Line Install or Direct Download (No Node.js Required)
 
-Download the pre-built executable for your OS from **GitHub Releases** (`vdrop-win-x64.exe`, `vdrop-linux-x64`, `vdrop-macos-arm64`) and run directly:
+**One-line install (adds `vdrop` to PATH):**
 
+- **Windows (PowerShell):**
+  ```powershell
+  irm https://raw.githubusercontent.com/phuchong04/VDrop/main/scripts/install.ps1 | iex
+  ```
+- **Linux / macOS:**
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/phuchong04/VDrop/main/scripts/install.sh | sh
+  ```
+
+**Or direct 1-click download:**
+
+| Platform | Direct Download |
+| --- | --- |
+| **Windows (x64)** | [vdrop-win-x64.exe](https://github.com/phuchong04/VDrop/releases/latest/download/vdrop-win-x64.exe) *(double-click to open interactive menu, or run via terminal)* |
+| **Linux (x64)** | [vdrop-linux-x64](https://github.com/phuchong04/VDrop/releases/latest/download/vdrop-linux-x64) |
+| **macOS (Apple Silicon)** | [vdrop-macos-arm64](https://github.com/phuchong04/VDrop/releases/latest/download/vdrop-macos-arm64) |
+
+Then run:
 ```bash
-# On Windows: rename vdrop-win-x64.exe -> vdrop.exe (or run directly)
 vdrop send ./backup.iso
 
 # On the receiving machine:
@@ -150,7 +167,8 @@ Measured locally on **Node.js v24.14.0 (`win32 x64`)**:
 | **FastCDC + SHA-256** (`50 MB` random buffer, `64KB/256KB/1MB`) | `188` chunks, **`9.6 MB/s`** |
 | **Delta Sync Byte-Shift Resilience** (`10 MB` file + `128 B` prepended at offset 0) | **`99.15%`** bytes saved |
 | **E2EE AES-256-GCM Roundtrip** (`256 KB` frames encrypt + decrypt + 13B AAD) | **`23.0 MB/s`** |
-| **Transfer Peak RAM** (Window = 16 chunks, socket `drain` + `pause/resume`) | Bounded `< 100 MB` |
+
+*Memory design bound:* Streaming FastCDC and windowed pipelining (`DEFAULT_WINDOW_SIZE = 16`, socket `drain` + `pause`/`resume`) keep in-flight chunk buffers bounded to `~16 MB` regardless of file size.
 
 ---
 
@@ -180,5 +198,5 @@ Runs `tsc -b` across all workspace packages followed by `node --test` covering:
 - Streaming USTAR/PAX Tar pack/extract + path traversal rejection
 - X25519 + HKDF + Key Confirmation mismatch, MITM detection, 1-bit GCM tamper & replay rejection
 - Binary `FrameDecoder` 1-byte split & sticky packet resilience
-- UDP STUN reflection, Tier-1 `DIRECT P2P` upgrade, Tier-3 `E2EE RELAY` fallback, `.vdrop.part` mid-transfer interrupt + Auto-Resume, and `sync --watch` live modifications
-- 3-process CLI end-to-end tests (`relay` -> `send` -> `receive`)
+- UDP STUN reflection, Tier-1 `DIRECT P2P` upgrade, Tier-3 `E2EE RELAY` fallback, `.vdrop.part` mid-transfer interrupt + Auto-Resume, and `sync --watch` (add, modify, delete, `.vdropignore`)
+- 3-process CLI (`relay` -> `send` -> `receive` for files & folders) and 2-process zero-config LAN transfer (`send` + `<code>`)

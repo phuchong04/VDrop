@@ -538,6 +538,7 @@ async function runSyncCommand(
 
 async function runInteractiveWizard(): Promise<number> {
   const rl = createInterface({ input: process.stdin, output: process.stdout });
+  let exitCode = 0;
   try {
     console.log('\n\x1b[1m\x1b[36mVDrop\x1b[0m — Truyền & Đồng bộ dữ liệu ngang hàng E2EE\n');
     console.log('  [1] Gửi file hoặc thư mục');
@@ -553,9 +554,8 @@ async function runInteractiveWizard(): Promise<number> {
       rl.close();
       const flags = new Map<string, string | boolean>();
       if (relay) flags.set('relay', relay);
-      return runSendCommand([target], flags);
-    }
-    if (choice === '2') {
+      exitCode = await runSendCommand([target], flags);
+    } else if (choice === '2') {
       const code = await rl.question('Nhập mã ghép đôi (vd: 7-alpha-rocket): ');
       const out = (await rl.question('Lưu vào thư mục (Enter = thư mục hiện tại): ')).trim();
       const relay = (await rl.question('Relay (Enter để tự động qua LAN/Wi-Fi): ')).trim();
@@ -563,9 +563,8 @@ async function runInteractiveWizard(): Promise<number> {
       const flags = new Map<string, string | boolean>();
       if (out) flags.set('out', out);
       if (relay) flags.set('relay', relay);
-      return runReceiveCommand([code], flags);
-    }
-    if (choice === '3') {
+      exitCode = await runReceiveCommand([code], flags);
+    } else if (choice === '3') {
       const mode = (await rl.question('Chế độ [s] Gửi (watch) hay [r] Nhận? (s/r): '))
         .trim()
         .toLowerCase();
@@ -581,21 +580,30 @@ async function runInteractiveWizard(): Promise<number> {
         flags.set('watch', true);
       }
       if (relay) flags.set('relay', relay);
-      return runSyncCommand([dir], flags);
-    }
-    if (choice === '4') {
+      exitCode = await runSyncCommand([dir], flags);
+    } else if (choice === '4') {
       const port = (await rl.question('Cổng lắng nghe (Enter = 8787): ')).trim();
       rl.close();
       const flags = new Map<string, string | boolean>();
       if (port) flags.set('port', port);
-      return runRelayCommand(flags);
+      exitCode = await runRelayCommand(flags);
+    } else {
+      rl.close();
+      printHelp();
+      return 0;
     }
-
-    printHelp();
-    return 0;
-  } finally {
+  } catch (err) {
     rl.close();
+    const message = err instanceof Error ? err.message : String(err);
+    console.error(`\x1b[31mError:\x1b[0m ${message}`);
+    exitCode = 1;
   }
+
+  // Keep console open if launched by double-clicking the executable
+  const pauseRl = createInterface({ input: process.stdin, output: process.stdout });
+  await pauseRl.question('\nNhấn Enter để thoát...').catch(() => undefined);
+  pauseRl.close();
+  return exitCode;
 }
 
 export async function runCli(argv: readonly string[]): Promise<number> {
